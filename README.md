@@ -105,6 +105,7 @@ Full steps: [INSTALL.md](INSTALL.md).
 | [SECURITY.md](SECURITY.md) | What the checks protect, and what they do not |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Bug reports and changes |
 | [CREDITS.md](CREDITS.md) | Who made the parts |
+| [.github/ISSUE_TEMPLATE/bug-report.md](.github/ISSUE_TEMPLATE/bug-report.md) | What to send when you report a bug |
 
 ## Repo layout
 
@@ -117,6 +118,11 @@ ci/pack.sh                         compress, hash, build, zip
 tests/run_tests.sh                 installer self tests
 zip/vbmeta.img                     AVB image (9296 bytes)
 ```
+
+## Related
+
+- Flashable ROM zips for the A50: https://github.com/ibralyam/A50-ROM
+- Fingerprint (FOD) research: https://github.com/ibralyam/A50-UDFPS-AOSP
 
 ## Help
 
