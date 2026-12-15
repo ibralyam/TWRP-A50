@@ -104,7 +104,7 @@ Full steps: [INSTALL.md](INSTALL.md).
 ```
 .github/workflows/build-twrp.yml   CI build
 flasher/twrp_flasher.c             installer and applets
-patches/0001--twrp-a50.patch device tree patch
+patches/0001-erofs-twrp-a50.patch device tree patch
 tree-patched/                      patched files, already merged
 ci/pack.sh                         compress, hash, build, zip
 ci/variant-erofs.sh                 turns the tree into the kernel 4.14.357 build

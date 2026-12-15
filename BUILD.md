@@ -26,7 +26,7 @@ The erofs artifact has `TWRP_A50_erofs.zip` in the same layout.
 2. Builds static liblzma 5.4.5 for arm64.
 3. Builds the applet.
 4. Syncs the `twrp-12.1` sources.
-5. Applies `patches/0001--twrp-a50.patch`.
+5. Applies `patches/0001-erofs-twrp-a50.patch`.
 6. Builds `recoveryimage` for `twrp_a50-eng`.
 7. Fails if `recovery.img` is over 67108864 bytes.
 8. Checks the ramdisk (tools, rc lines, `/system_root`, version string).
@@ -60,5 +60,5 @@ RECOVERY_IMG=recovery.img LZMA_A=/path/liblzma.a LZMA_INC=/path/include bash ci/
 
 ## Change the name
 
-Edit `TW_DEVICE_VERSION` in `patches/0001--twrp-a50.patch`. Then rebuild.
+Edit `TW_DEVICE_VERSION` in `patches/0001-erofs-twrp-a50.patch`. Then rebuild.
 The splash and the home screen show the same string.
