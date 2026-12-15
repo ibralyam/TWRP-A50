@@ -13,23 +13,24 @@ The installer refuses a50s, A507 and any other model.
 
 ## Install
 
-1. Download `TWRP_hybrid_A50.zip` and `SHA256SUMS.txt` from Releases.
-2. Check the file (see below).
-3. Copy `TWRP_hybrid_A50.zip` to the SD card or internal storage.
-4. Boot to TWRP.
-5. Tap Install. Pick the zip. Swipe to flash.
-6. Wait for the "done" message.
-7. Tap Reboot, then Recovery.
-8. The screen should show `3.7.1_12-0-UNOFFICIAL-@ibralyam`.
+1. Pick a zip. `TWRP_A50.zip` has the kernel 4.14.194. `TWRP_A50_erofs.zip` has the 4.14.357 kernel (EROFS, f2fs compression, dynamic partitions).
+2. Download it and `SHA256SUMS.txt` from Releases.
+3. Check the file (see below).
+4. Copy the zip to the SD card or internal storage.
+5. Boot to TWRP.
+6. Tap Install. Pick the zip. Swipe to flash.
+7. Wait for the "done" message.
+8. Tap Reboot, then Recovery.
+9. The screen should show `3.7.1_12-0-UNOFFICIAL-@ibralyam`.
 
-Do not flash the outer `twrp-hybrid-a50.zip` from GitHub Actions.
+Do not flash the outer `twrp--a50.zip` or `twrp--a50-erofs.zip` from GitHub Actions.
 It has no META-INF at the top level. TWRP shows "Invalid zip format".
-Unpack it and flash the inner `TWRP_hybrid_A50.zip`.
+Unpack it and flash the inner zip.
 
 ## Check your download
 
 ```
-sha256sum TWRP_hybrid_A50.zip
+sha256sum TWRP_A50.zip TWRP_A50_erofs.zip
 ```
 
 The value must match `SHA256SUMS.txt`.

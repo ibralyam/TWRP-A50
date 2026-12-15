@@ -1,4 +1,4 @@
-name: Build hybrid TWRP for Galaxy A50
+name: Build  TWRP for Galaxy A50
 
 on:
   workflow_dispatch:
@@ -27,7 +27,7 @@ jobs:
         shell: bash -eo pipefail {0}
 
     steps:
-      - name: Checkout hybrid files
+      - name: Checkout  files
         uses: actions/checkout@v4
 
       - name: Free disk space
@@ -93,11 +93,11 @@ jobs:
           git -C "$DEVICE_DIR" log --oneline -1
           df -h /
 
-      - name: Apply hybrid patch and add applet
+      - name: Apply  patch and add applet
         run: |
           cd "$HOME/twrp"
-          PATCH_PATH="$GITHUB_WORKSPACE/patches/0001-hybrid-twrp-a50.patch"
-          [ -f "$PATCH_PATH" ] || PATCH_PATH="$GITHUB_WORKSPACE/twrp-hybrid/patches/0001-hybrid-twrp-a50.patch"
+          PATCH_PATH="$GITHUB_WORKSPACE/patches/0001--twrp-a50.patch"
+          [ -f "$PATCH_PATH" ] || PATCH_PATH="$GITHUB_WORKSPACE/twrp-/patches/0001--twrp-a50.patch"
           git -C "$DEVICE_DIR" apply --check "$PATCH_PATH"
           git -C "$DEVICE_DIR" apply "$PATCH_PATH"
           install -D -m 755 "$RUNNER_TEMP/twrp_applet" "$DEVICE_DIR/recovery/root/system/bin/twrp_applet"
@@ -144,7 +144,7 @@ jobs:
                    "symlink /system/bin/sh /sbin/sh" \
                    "mount tmpfs tmpfs /tmp remount rw" \
                    "write /sys/fs/selinux/enforce 0" \
-                   "setprop ro.ibralyam.twrp.hybrid 1"; do
+                   "setprop ro.ibralyam.twrp. 1"; do
             if grep -qF "$L" "$R/init.recovery.exynos9610.rc"; then echo "ok   rc: $L"; else echo "::error::rc line missing: $L"; FAIL=1; fi
           done
           F="$R/system/etc/recovery.fstab"
@@ -153,7 +153,7 @@ jobs:
           if grep -q '/system_root' "$F"; then echo "ok   /system_root in recovery.fstab"; else echo "::error::/system_root not in recovery.fstab"; FAIL=1; fi
           if grep -E '^/system_root .*wipeingui' "$R/system/etc/twrp.flags" >/dev/null; then echo "ok   /system_root wipeingui in twrp.flags"; else echo "::error::/system_root wipeingui missing in twrp.flags"; FAIL=1; fi
           echo "--- props"
-          grep -H -E '^ro.product.device=|^ro.build.product=|ro.ibralyam.twrp.hybrid' "$R/prop.default" "$R/default.prop" || echo "::warning::props not in prop.default or default.prop"
+          grep -H -E '^ro.product.device=|^ro.build.product=|ro.ibralyam.twrp.' "$R/prop.default" "$R/default.prop" || echo "::warning::props not in prop.default or default.prop"
           ( cd "$R" && find . | sort ) > "$RUNNER_TEMP/ramdisk-files.txt"
           if grep -aq "0-UNOFFICIAL-@ibralyam" "$R/system/bin/recovery"; then echo "ok   version string in recovery binary"; else echo "::error::version string missing in recovery binary"; FAIL=1; fi
           [ "$FAIL" = 0 ]
@@ -169,12 +169,64 @@ jobs:
           file "$GITHUB_WORKSPACE/dist/stage/META-INF/com/google/android/update-binary" | grep -q "ARM aarch64"
           file "$GITHUB_WORKSPACE/dist/stage/META-INF/com/google/android/update-binary" | grep -q "statically linked"
 
+      - name: Build kernel 4.14.357 variant
+        id: erofs
+        continue-on-error: true
+        run: |
+          cd "$HOME/twrp"
+          bash "$GITHUB_WORKSPACE/ci/variant-erofs.sh" "$DEVICE_DIR"
+          export LC_ALL=C
+          export ALLOW_MISSING_DEPENDENCIES=true
+          set +u
+          source build/envsetup.sh
+          lunch twrp_a50-eng
+          OUT=out/target/product/a50
+          rm -rf "$OUT/recovery" "$OUT"/ramdisk-recovery.* "$OUT/recovery.img"
+          mka recoveryimage -j"$(nproc)"
+          ls -l "$OUT/recovery.img"
+
+      - name: Check and pack the kernel 4.14.357 variant
+        if: steps.erofs.outcome == 'success'
+        run: |
+          OUT="$HOME/twrp/out/target/product/a50"
+          R="$OUT/recovery/root"
+          IMG="$OUT/recovery.img"
+          FAIL=0
+          need() { if [ -e "$R/$1" ] || [ -L "$R/$1" ]; then echo "ok   $1"; else echo "::error::missing in erofs ramdisk: $1"; FAIL=1; fi; }
+          need system/bin/twrp_applet
+          need system/bin/lpdump
+          need system/bin/lptools
+          need init.recovery.usb.rc
+          grep -q 'logical' "$R/system/etc/recovery.fstab" && echo "ok   logical in recovery.fstab" || { echo "::error::logical missing in recovery.fstab"; FAIL=1; }
+          grep -q 'ro.boot.dynamic_partitions=true' "$R/prop.default" "$R/default.prop" 2>/dev/null && echo "ok   dynamic_partitions=true" || { echo "::error::dynamic_partitions is not true"; FAIL=1; }
+          grep -aq '4.14.357' "$IMG" && echo "ok   kernel 4.14.357 in image" || { echo "::error::kernel 4.14.357 not found in image"; FAIL=1; }
+          grep -aq "0-UNOFFICIAL-@ibralyam" "$R/system/bin/recovery" && echo "ok   version string" || { echo "::error::version string missing"; FAIL=1; }
+          [ "$FAIL" = 0 ]
+          RECOVERY_IMG="$IMG" \
+          CC=aarch64-linux-gnu-gcc \
+          LZMA_INC="$RUNNER_TEMP/xz-arm64/include" \
+          LZMA_A="$RUNNER_TEMP/xz-arm64/lib/liblzma.a" \
+          OUT_DIR="$GITHUB_WORKSPACE/dist-erofs" \
+          ZIP_NAME=TWRP_A50_erofs.zip \
+          bash "$HYBRID_DIR/ci/pack.sh"
+
+      - name: Upload kernel 4.14.357 variant
+        if: steps.erofs.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: twrp--a50-erofs
+          path: |
+            dist-erofs/TWRP_A50_erofs.zip
+            dist-erofs/recovery.img.xz
+            dist-erofs/SHA256SUMS.txt
+          if-no-files-found: error
+
       - name: Upload
         uses: actions/upload-artifact@v4
         with:
-          name: twrp-hybrid-a50
+          name: twrp--a50
           path: |
-            dist/TWRP_hybrid_A50.zip
+            dist/TWRP_A50.zip
             dist/recovery.img.xz
             dist/SHA256SUMS.txt
           if-no-files-found: error

@@ -1,10 +1,10 @@
 # Features
 
-Base: TWRP 3.7.1_12, device tree `PeterKnecht93/android_device_samsung_a50`, branch `twrp-12.1`.
+Base: TWRP 3.7.1_12 from the `twrp-12.1` branch.
 
 ## Compared with TWRP v3 (3.7.0_9)
 
-| Item | v3 | Hybrid |
+| Item | v3 |  |
 | --- | --- | --- |
 | TWRP base | 3.7.0_9 | 3.7.1_12 |
 | `xzcat`, `unxz`, `busybox` | no | yes |
@@ -14,24 +14,40 @@ Base: TWRP 3.7.1_12, device tree `PeterKnecht93/android_device_samsung_a50`, bra
 The tools are one static arm64 program with a built-in LZMA decoder.
 It is not full BusyBox. Any other applet name goes to `toybox`.
 
-## Compared with Peter's TWRP 3.7.1_12
+## The two builds
 
-| Item | Peter | Hybrid |
+| Item |  |  erofs |
 | --- | --- | --- |
-| `/system_root` mount (ext4 and EROFS) | no | yes |
-| `xzcat`, `unxz`, `busybox` | no | yes |
-| SELinux permissive at early boot | no | yes |
-| `/tmp` remounted read-write | no | yes |
-| Marker prop `ro.ibralyam.twrp.hybrid=1` | no | yes |
-| Version name `UNOFFICIAL-@ibralyam` | no | yes |
-| 64 MB size gate in the build | no | yes |
-| Ramdisk checks in CI | no | yes |
-| C installer with checks | no | yes |
+| Kernel | 4.14.194 Mint | 4.14.357 |
+| Built-in kernel cmdline | none | `androidboot.boot_devices=13520000.ufs androidboot.super_partition=system cgroup_disable=pressure` |
+| Boot image cmdline | `androidboot.hardware=exynos9610 androidboot.selinux=permissive` | the same, plus `loop.max_part=7 androidboot.super_partition=system` |
+| Loop devices at boot | 8 | 48 |
+| EROFS | no | yes |
+| f2fs compression | no | yes |
+| OverlayFS, FS-Verity, Incremental FS | no | yes |
+| Device mapper snapshot and default-key | no | yes |
+| Inline crypto for UFS | no | yes |
+| Samsung FMP, disk cipher, FSCRYPT_SDP | yes | no |
+| NTFS | no | yes |
+| `PRODUCT_USE_DYNAMIC_PARTITIONS` | false | true (retrofit) |
+| `lpdump`, `lptools` in the ramdisk | no | yes (CI fails if missing) |
+| Partition mounts | plain block devices, `/system_root` for ext4 and EROFS names | `logical` entries for system, vendor, product, odm |
+| `/data` mount options | ext4 and f2fs, no quota | f2fs with `usrquota,grpquota`, then ext4 |
+| MTP mount options | `uid=2000,gid=2000` | `rmode=0770,fmode=0660,uid=1024,gid=1024,no_disconnect=1` |
+| `/system_root` mount point | yes | yes |
+| `xzcat`, `unxz`, `busybox` | yes | yes |
+| SELinux permissive at early boot | yes | yes |
+| `/tmp` remounted read-write | yes | yes |
+| Marker prop `ro.ibralyam.twrp.=1` | yes | yes |
+| Version name `UNOFFICIAL-@ibralyam` | yes | yes |
+| 64 MB size gate and ramdisk checks in CI | yes | yes |
 
-## Kept from the base
+Both builds use the same installer. The kernel rows come from the config stored inside each image.
+Why two builds: the two kernels each have features the other lacks. A kernel cannot be merged by a patch, so each one gets its own zip.
 
-EROFS support, modern decryption, Mint kernel compatibility and the AVB `vbmeta.img`.
-These are not new.
+## Kept from TWRP
+
+Modern decryption and the AVB `vbmeta.img`.
 
 ## The installer
 
@@ -47,11 +63,13 @@ These are not new.
 ## Tested and not tested
 
 Tested:
-- Boots and works on a real A50.
+- The first build boots and works on a real A50.
 - The installer passes 15 self tests on an x86 host.
 - The CI build stays under 64 MB (63,494,144 bytes in the first run).
 
 Not tested:
+- The erofs build on a real phone. It has not been built or booted yet.
+- Mounting a super layout on the `system` partition.
 - Restore after a failed write on a real phone.
 - The `/tmp` exec flag.
 - The applet with every installer.

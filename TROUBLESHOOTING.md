@@ -2,7 +2,7 @@
 
 ## Invalid zip format
 
-You flashed the outer zip from GitHub Actions. Unpack it. Flash `TWRP_hybrid_A50.zip`.
+You flashed the outer zip from GitHub Actions. Unpack it. Flash the inner `TWRP_A50.zip` or `TWRP_A50_erofs.zip`.
 
 ## Device check failed
 
@@ -30,7 +30,7 @@ Flash your old recovery with Odin. Then try again with a fresh download.
 
 ## An old installer cannot find a tool
 
-Boot the hybrid recovery. The tools are `xzcat`, `unxz` and `busybox`.
+Boot the  recovery. The tools are `xzcat`, `unxz` and `busybox`.
 `busybox` here is a small applet, not full BusyBox. Other applets go to `toybox`.
 Tell the installer author which applet is missing.
 

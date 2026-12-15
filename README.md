@@ -1,42 +1,32 @@
-# Hybrid TWRP for Galaxy A50
+#  TWRP for Galaxy A50
 
 TWRP 3.7.1_12 for the Samsung Galaxy A50 (SM-A505F, a50dd, Exynos 9610).
-It keeps the modern 3.7.1 features. It adds what old installers expect from TWRP v3.
+It has the modern 3.7.1 features. It adds what old installers expect from TWRP v3.
 It also ships with its own installer, written in C, that checks everything before it writes.
 
 Version string: `3.7.1_12-0-UNOFFICIAL-@ibralyam`
 
-This is not a renamed copy of another build. The next sections show what is inherited and what is new.
+## Two builds, two kernels
 
-## Where each part comes from
+The CI makes two zips from the same ramdisk work. They differ in the kernel, the dtbo, and how partitions are mounted.
 
-| Part | Source |
-| --- | --- |
-| TWRP code, EROFS support, modern decryption, Mint kernel compatibility, AVB `vbmeta.img` | Inherited from the base: TeamWin TWRP and Peter's `twrp-12.1` tree |
-| Everything in the "New in this build" lists | Written for this project by ibralyam |
+| | `TWRP_A50.zip` | `TWRP_A50_erofs.zip` |
+| --- | --- | --- |
+| Kernel | Linux 4.14.194 Mint | Linux 4.14.357 |
+| Samsung crypto (FMP, disk cipher, FSCRYPT_SDP) | yes | no |
+| EROFS | no | yes |
+| f2fs compression (LZ4, LZO, ZSTD) | no | yes |
+| OverlayFS, FS-Verity, Incremental FS | no | yes |
+| Inline crypto (`SCSI_UFS_CRYPTO`) | no | yes |
+| NTFS, more NLS code pages | no | yes |
+| Dynamic partitions (`logical` mounts, `lpdump`, `lptools`) | no | yes |
+| `/system_root` mount point | yes | yes |
+| `xzcat`, `unxz`, `busybox`, `/sbin/sh`, `/tmp` rw | yes | yes |
+| SELinux permissive at early boot | yes | yes |
 
-## Three recoveries side by side
-
-| Feature | TWRP v3 (3.7.0_9) | Peter's 3.7.1_12 | Hybrid |
-| --- | :---: | :---: | :---: |
-| TWRP base version | 3.7.0_9 | 3.7.1_12 | 3.7.1_12 |
-| EROFS support | no | yes | yes |
-| Modern decryption | no | yes | yes |
-| `/system_root` mount point | yes | no | yes |
-| `/system_root` for both ext4 and EROFS | no | no | yes |
-| `xzcat` and `unxz` in recovery | no | no | yes |
-| `busybox` applet in recovery | no | no | yes |
-| `/sbin/sh` | yes | yes | yes |
-| SELinux permissive at early boot | no | no | yes |
-| `/tmp` remounted read-write at boot | no | no | yes |
-| Marker prop `ro.ibralyam.twrp.hybrid=1` | no | no | yes |
-| Build fails above 64 MB | no | no | yes |
-| Ramdisk checks in CI | no | no | yes |
-| C installer with checks and restore | no | no | yes |
-| Zip under 30 MB with LZMA2 image | no | no | yes |
-
-The "no" marks come from the files I could inspect: the v3 zip, the 3.7.1 zip, the device tree, and your recovery logs.
-If you find a mistake, open an issue.
+The values in the kernel rows come from the kernel config stored inside each image (`/proc/config.gz` data).
+Pick the erofs zip for ROMs that use EROFS, f2fs compression or a super layout on the `system` partition.
+Pick the first zip for ROMs that need the kernel 4.14.194 crypto.
 
 ## New in this build
 
@@ -44,7 +34,7 @@ If you find a mistake, open an issue.
 
 - `/system_root` mount point for ext4 and EROFS. AnyKernel3 and MultiDisabler look for it.
 - `xzcat`, `unxz` and `busybox` inside recovery. Installers do not need to carry their own copy.
-- `ro.ibralyam.twrp.hybrid=1`, so an installer can detect this build.
+- `ro.ibralyam.twrp.=1`, so an installer can detect this build.
 - SELinux permissive and a read-write `/tmp`.
 
 The tools are one static arm64 applet with a built-in LZMA decoder. It is not full BusyBox.
@@ -64,21 +54,23 @@ The zip has no shell script. The `update-binary` is one static arm64 C program.
 
 ### Build and release
 
-- A GitHub Actions workflow builds everything from source.
+- A GitHub Actions workflow builds everything from source. It builds both zips.
 - The build stops if `recovery.img` is over 67108864 bytes.
 - The build stops if a tool, an rc line, `/system_root` or the version string is missing.
 - 15 installer self tests run on every build.
-- The zip is about 25 MB. The image is stored as `recovery.img.xz` (LZMA2, CRC32).
+- Each zip is about 25 MB. The image is stored as `recovery.img.xz` (LZMA2, CRC32).
 - The zip has no 7za and no busybox.
 
 ## Tested and not tested
 
 Tested:
-- Boots and works on a real A50.
+- The first zip boots and works on a real A50.
 - 15 installer self tests pass on an x86 host.
 - First CI image: 63,494,144 bytes.
 
 Not tested:
+- The erofs zip on a real phone. It has not been built or booted yet.
+- Mounting a super layout on the `system` partition.
 - Restore after a failed write on a real phone.
 - The `/tmp` exec flag.
 - The applet with every installer.
@@ -87,7 +79,7 @@ Not tested:
 ## Quick install
 
 1. Boot to your current TWRP.
-2. Flash `TWRP_hybrid_A50.zip`.
+2. Flash `TWRP_A50.zip` or `TWRP_A50_erofs.zip`.
 3. Reboot to recovery.
 
 Do not flash the outer zip from GitHub Actions. It holds the real zip inside.
@@ -112,9 +104,11 @@ Full steps: [INSTALL.md](INSTALL.md).
 ```
 .github/workflows/build-twrp.yml   CI build
 flasher/twrp_flasher.c             installer and applets
-patches/0001-hybrid-twrp-a50.patch device tree patch
+patches/0001--twrp-a50.patch device tree patch
 tree-patched/                      patched files, already merged
 ci/pack.sh                         compress, hash, build, zip
+ci/variant-erofs.sh                 turns the tree into the kernel 4.14.357 build
+prebuilt/erofs/                     kernel, dtbo and usb rc for the erofs build
 tests/run_tests.sh                 installer self tests
 zip/vbmeta.img                     AVB image (9296 bytes)
 ```

@@ -8,7 +8,7 @@ OUT_DIR="${OUT_DIR:-$PWD/dist}"
 CC="${CC:-aarch64-linux-gnu-gcc}"
 LZMA_INC="${LZMA_INC:-}"
 LZMA_A="${LZMA_A:?set LZMA_A to the static liblzma.a for the target}"
-ZIP_NAME="${ZIP_NAME:-TWRP_hybrid_A50.zip}"
+ZIP_NAME="${ZIP_NAME:-TWRP_A50.zip}"
 MAX_RAW=67108864
 MAX_ZIP=30000000
 VBMETA_SIZE=9296
@@ -47,7 +47,7 @@ INC=()
   -o "$OUT_DIR/stage/META-INF/com/google/android/update-binary" \
   "$HERE/flasher/twrp_flasher.c" "$LZMA_A"
 chmod 755 "$OUT_DIR/stage/META-INF/com/google/android/update-binary"
-echo "# ibralyam hybrid TWRP. The installer is the static update-binary." > "$OUT_DIR/stage/META-INF/com/google/android/updater-script"
+echo "# ibralyam  TWRP. The installer is the static update-binary." > "$OUT_DIR/stage/META-INF/com/google/android/updater-script"
 cp "$OUT_DIR/recovery.img.xz" "$OUT_DIR/stage/recovery.img.xz"
 cp "$VBMETA_IMG" "$OUT_DIR/stage/vbmeta.img"
 

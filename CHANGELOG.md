@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- New zip `TWRP_A50_erofs.zip`: Linux 4.14.357, EROFS, f2fs compression, OverlayFS, FS-Verity, inline crypto, NTFS.
+- erofs build: dynamic partitions, `logical` mounts for system, vendor, product and odm, `lpdump` and `lptools`.
+- erofs build: `loop.max_part=7`, `androidboot.super_partition=system`, new MTP mount options.
+- CI builds both zips. The erofs step cannot break the first zip.
+- Not tested on a phone yet.
 - Version name `3.7.1_12-0-UNOFFICIAL-@ibralyam` (needs a CI check).
 - CI fails if the version string is missing from the recovery binary.
 - Fixed the patch file. It held the workflow text by mistake.
@@ -9,10 +14,10 @@
 
 ## First build
 
-- TWRP 3.7.1_12 base from Peter's `twrp-12.1` tree.
+- TWRP 3.7.1_12 base from the `twrp-12.1` branch.
 - Added `/system_root` for ext4 and EROFS.
 - Added `xzcat`, `unxz` and `busybox`.
-- SELinux permissive, `/tmp` remount and the hybrid marker prop.
+- SELinux permissive, `/tmp` remount and the  marker prop.
 - 64 MB size gate. First image: 63,494,144 bytes.
 - C installer with device check, hash check, dry run, verified write and restore.
 - Zip size about 25 MB.

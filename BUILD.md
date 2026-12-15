@@ -6,17 +6,19 @@ The build runs in GitHub Actions. It takes about 30 minutes.
 
 1. Fork or clone this repo.
 2. Open the Actions tab.
-3. Pick "Build hybrid TWRP for Galaxy A50".
+3. Pick "Build  TWRP for Galaxy A50".
 4. Tap Run workflow.
-5. Download the `twrp-hybrid-a50` artifact when it ends.
+5. Download the `twrp--a50` and `twrp--a50-erofs` artifacts when it ends.
 
 The artifact is a zip. Inside it:
 
 ```
-TWRP_hybrid_A50.zip   flash this one
+TWRP_A50.zip   flash this one
 recovery.img.xz
 SHA256SUMS.txt
 ```
+
+The erofs artifact has `TWRP_A50_erofs.zip` in the same layout.
 
 ## What the workflow does
 
@@ -24,11 +26,14 @@ SHA256SUMS.txt
 2. Builds static liblzma 5.4.5 for arm64.
 3. Builds the applet.
 4. Syncs the `twrp-12.1` sources.
-5. Applies `patches/0001-hybrid-twrp-a50.patch`.
+5. Applies `patches/0001--twrp-a50.patch`.
 6. Builds `recoveryimage` for `twrp_a50-eng`.
 7. Fails if `recovery.img` is over 67108864 bytes.
 8. Checks the ramdisk (tools, rc lines, `/system_root`, version string).
 9. Compresses, bakes the hashes into the installer, and makes the zip.
+10. Runs `ci/variant-erofs.sh`, rebuilds the image with the 4.14.357 kernel, checks it (`lpdump`, `lptools`, `logical`, dynamic partitions, kernel string) and packs `TWRP_A50_erofs.zip`.
+
+Step 10 is allowed to fail. The first zip is already packed by then.
 
 If a step fails, the `ramdisk-listing` artifact lists the ramdisk files.
 
@@ -55,5 +60,5 @@ RECOVERY_IMG=recovery.img LZMA_A=/path/liblzma.a LZMA_INC=/path/include bash ci/
 
 ## Change the name
 
-Edit `TW_DEVICE_VERSION` in `patches/0001-hybrid-twrp-a50.patch`. Then rebuild.
+Edit `TW_DEVICE_VERSION` in `patches/0001--twrp-a50.patch`. Then rebuild.
 The splash and the home screen show the same string.
