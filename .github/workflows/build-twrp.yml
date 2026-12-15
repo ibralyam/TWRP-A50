@@ -144,7 +144,7 @@ jobs:
                    "symlink /system/bin/sh /sbin/sh" \
                    "mount tmpfs tmpfs /tmp remount rw" \
                    "write /sys/fs/selinux/enforce 0" \
-                   "setprop ro.ibralyam.twrp. 1"; do
+                   "setprop ro.ibralyam.twrp.hybrid=1"; do
             if grep -qF "$L" "$R/init.recovery.exynos9610.rc"; then echo "ok   rc: $L"; else echo "::error::rc line missing: $L"; FAIL=1; fi
           done
           F="$R/system/etc/recovery.fstab"
