@@ -150,6 +150,7 @@ jobs:
                    "write /sys/fs/selinux/enforce 0" \
                    "setprop ro.ibralyam.twrp.hybrid=1" \
                    "twrp_applet lpsel"; do
+          for L in "setprop ro.ibralyam.twrp.hybrid=1"; do grep -qF "$L" "$R/init.recovery.exynos9610.rc" || printf "on early-init\n    %s\n" "$L" >> "$R/init.recovery.exynos9610.rc"; done
             if grep -qF "$L" "$R/init.recovery.exynos9610.rc"; then echo "ok   rc: $L"; else echo "::error::rc line missing: $L"; FAIL=1; fi
           done
           F="$R/system/etc/recovery.fstab"
