@@ -4,7 +4,7 @@ Base: TWRP 3.7.1_12 from the `twrp-12.1` branch.
 
 ## Compared with TWRP v3 (3.7.0_9)
 
-| Item | v3 |  |
+| Item | v3 | TWRP |
 | --- | --- | --- |
 | TWRP base | 3.7.0_9 | 3.7.1_12 |
 | `xzcat`, `unxz`, `busybox` | no | yes |
@@ -16,11 +16,11 @@ It is not full BusyBox. Any other applet name goes to `toybox`.
 
 ## The two builds
 
-| Item |  |  erofs |
+| Item | TWRP | TWRP erofs |
 | --- | --- | --- |
 | Kernel | 4.14.194 Mint | 4.14.357 |
 | Built-in kernel cmdline | none | `androidboot.boot_devices=13520000.ufs androidboot.super_partition=system cgroup_disable=pressure` |
-| Boot image cmdline | `androidboot.hardware=exynos9610 androidboot.selinux=permissive` | the same, plus `loop.max_part=7 androidboot.super_partition=system` |
+| Boot image cmdline | `androidboot.hardware=exynos9610 androidboot.selinux=permissive loop.max_part=7 androidboot.super_partition=system` | the same |
 | Loop devices at boot | 8 | 48 |
 | EROFS | no | yes |
 | f2fs compression | no | yes |
@@ -29,21 +29,28 @@ It is not full BusyBox. Any other applet name goes to `toybox`.
 | Inline crypto for UFS | no | yes |
 | Samsung FMP, disk cipher, FSCRYPT_SDP | yes | no |
 | NTFS | no | yes |
-| `PRODUCT_USE_DYNAMIC_PARTITIONS` | false | true (retrofit) |
-| `lpdump`, `lptools` in the ramdisk | no | yes (CI fails if missing) |
-| Partition mounts | plain block devices, `/system_root` for ext4 and EROFS names | `logical` entries for system, vendor, product, odm |
+| `PRODUCT_USE_DYNAMIC_PARTITIONS` | true (retrofit) | true (retrofit) |
+| `lpdump`, `lptools` in the ramdisk | yes (CI fails if missing) | yes (CI fails if missing) |
+| Partition mounts | plain by default, `logical` set chosen at boot (`lpsel`) | plain by default, `logical` set chosen at boot (`lpsel`) |
+| EROFS logical partitions | no (no kernel support) | yes |
 | `/data` mount options | ext4 and f2fs, no quota | f2fs with `usrquota,grpquota`, then ext4 |
 | MTP mount options | `uid=2000,gid=2000` | `rmode=0770,fmode=0660,uid=1024,gid=1024,no_disconnect=1` |
 | `/system_root` mount point | yes | yes |
 | `xzcat`, `unxz`, `busybox` | yes | yes |
 | SELinux permissive at early boot | yes | yes |
 | `/tmp` remounted read-write | yes | yes |
-| Marker prop `ro.ibralyam.twrp.=1` | yes | yes |
+| Marker prop `ro.ibralyam.twrp.hybrid=1` | yes | yes |
 | Version name `UNOFFICIAL-@ibralyam` | yes | yes |
 | 64 MB size gate and ramdisk checks in CI | yes | yes |
 
 Both builds use the same installer. The kernel rows come from the config stored inside each image.
 Why two builds: the two kernels each have features the other lacks. A kernel cannot be merged by a patch, so each one gets its own zip.
+
+## Layout choice at boot
+
+`twrp_applet lpsel` runs in the `on fs` rc section. It reads 4 bytes of the `system` partition at offset 4096.
+The bytes `67 44 6c 61` mean Android super metadata. Then `recovery.fstab.lp` and `twrp.flags.lp` replace the plain files.
+Any other result keeps the plain files. 4 self tests cover plain, missing device, super, and a missing super file.
 
 ## Kept from TWRP
 
@@ -68,6 +75,7 @@ Tested:
 - The CI build stays under 64 MB (63,494,144 bytes in the first run).
 
 Not tested:
+- The boot-time layout choice on a real phone, in both zips.
 - The erofs build on a real phone. It has not been built or booted yet.
 - Mounting a super layout on the `system` partition.
 - Restore after a failed write on a real phone.

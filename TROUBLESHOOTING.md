@@ -30,7 +30,7 @@ Flash your old recovery with Odin. Then try again with a fresh download.
 
 ## An old installer cannot find a tool
 
-Boot the  recovery. The tools are `xzcat`, `unxz` and `busybox`.
+Boot the recovery. The tools are `xzcat`, `unxz` and `busybox`.
 `busybox` here is a small applet, not full BusyBox. Other applets go to `toybox`.
 Tell the installer author which applet is missing.
 

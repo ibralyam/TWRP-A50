@@ -26,6 +26,6 @@ PRODUCT_PRODUCT_PROPERTIES += \
 TARGET_SCREEN_WIDTH := 1080
 TARGET_SCREEN_HEIGHT := 2340
 
-# Hybrid: marker for ibralyam hybrid TWRP (also set at runtime in init.recovery.exynos9610.rc)
+# TWRP: marker for ibralyam TWRP (also set at runtime in init.recovery.exynos9610.rc)
 PRODUCT_SYSTEM_DEFAULT_PROPERTIES += \
     ro.ibralyam.twrp.hybrid=1

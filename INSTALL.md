@@ -23,7 +23,7 @@ The installer refuses a50s, A507 and any other model.
 8. Tap Reboot, then Recovery.
 9. The screen should show `3.7.1_12-0-UNOFFICIAL-@ibralyam`.
 
-Do not flash the outer `twrp--a50.zip` or `twrp--a50-erofs.zip` from GitHub Actions.
+Do not flash the outer `twrp-a50.zip` or `twrp-a50-erofs.zip` from GitHub Actions.
 It has no META-INF at the top level. TWRP shows "Invalid zip format".
 Unpack it and flash the inner zip.
 

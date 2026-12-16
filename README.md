@@ -1,4 +1,4 @@
-#  TWRP for Galaxy A50
+# TWRP for Galaxy A50
 
 TWRP 3.7.1_12 for the Samsung Galaxy A50 (SM-A505F, a50dd, Exynos 9610).
 It has the modern 3.7.1 features. It adds what old installers expect from TWRP v3.
@@ -19,13 +19,14 @@ The CI makes two zips from the same ramdisk work. They differ in the kernel, the
 | OverlayFS, FS-Verity, Incremental FS | no | yes |
 | Inline crypto (`SCSI_UFS_CRYPTO`) | no | yes |
 | NTFS, more NLS code pages | no | yes |
-| Dynamic partitions (`logical` mounts, `lpdump`, `lptools`) | no | yes |
+| `lpdump`, `lptools` | yes | yes |
+| Super layout on the `system` partition (picked at boot) | ext4 only | ext4 and EROFS |
 | `/system_root` mount point | yes | yes |
 | `xzcat`, `unxz`, `busybox`, `/sbin/sh`, `/tmp` rw | yes | yes |
 | SELinux permissive at early boot | yes | yes |
 
 The values in the kernel rows come from the kernel config stored inside each image (`/proc/config.gz` data).
-Pick the erofs zip for ROMs that use EROFS, f2fs compression or a super layout on the `system` partition.
+Pick the erofs zip for ROMs that use EROFS or f2fs compression.
 Pick the first zip for ROMs that need the kernel 4.14.194 crypto.
 
 ## New in this build
@@ -34,11 +35,18 @@ Pick the first zip for ROMs that need the kernel 4.14.194 crypto.
 
 - `/system_root` mount point for ext4 and EROFS. AnyKernel3 and MultiDisabler look for it.
 - `xzcat`, `unxz` and `busybox` inside recovery. Installers do not need to carry their own copy.
-- `ro.ibralyam.twrp.=1`, so an installer can detect this build.
+- `ro.ibralyam.twrp.hybrid=1`, so an installer can detect this build.
 - SELinux permissive and a read-write `/tmp`.
 
 The tools are one static arm64 applet with a built-in LZMA decoder. It is not full BusyBox.
 Any other applet name goes to `toybox`.
+
+### Super layout
+
+At boot the recovery reads 4 bytes of the `system` partition at offset 4096.
+If they are the Android super metadata magic, it swaps in `recovery.fstab.lp` and `twrp.flags.lp`. Those mount system, vendor, product and odm as `logical` partitions.
+If not, the plain `recovery.fstab` stays. A missing file or a failed copy also keeps the plain files.
+The kernel 4.14.194 has no EROFS, so EROFS logical partitions need the erofs zip.
 
 ### The installer
 
@@ -70,7 +78,7 @@ Tested:
 
 Not tested:
 - The erofs zip on a real phone. It has not been built or booted yet.
-- Mounting a super layout on the `system` partition.
+- Mounting a super layout on the `system` partition, in both zips. The boot-time choice between the plain and the super layout is new.
 - Restore after a failed write on a real phone.
 - The `/tmp` exec flag.
 - The applet with every installer.
@@ -104,7 +112,7 @@ Full steps: [INSTALL.md](INSTALL.md).
 ```
 .github/workflows/build-twrp.yml   CI build
 flasher/twrp_flasher.c             installer and applets
-patches/0001-hybrid-twrp-a50.patch device tree patch
+patches/0001-twrp-a50.patch device tree patch
 tree-patched/                      patched files, already merged
 ci/pack.sh                         compress, hash, build, zip
 ci/variant-erofs.sh                 turns the tree into the kernel 4.14.357 build

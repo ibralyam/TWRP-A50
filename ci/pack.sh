@@ -47,7 +47,7 @@ INC=()
   -o "$OUT_DIR/stage/META-INF/com/google/android/update-binary" \
   "$HERE/flasher/twrp_flasher.c" "$LZMA_A"
 chmod 755 "$OUT_DIR/stage/META-INF/com/google/android/update-binary"
-echo "# ibralyam  TWRP. The installer is the static update-binary." > "$OUT_DIR/stage/META-INF/com/google/android/updater-script"
+echo "# ibralyam TWRP. The installer is the static update-binary." > "$OUT_DIR/stage/META-INF/com/google/android/updater-script"
 cp "$OUT_DIR/recovery.img.xz" "$OUT_DIR/stage/recovery.img.xz"
 cp "$VBMETA_IMG" "$OUT_DIR/stage/vbmeta.img"
 

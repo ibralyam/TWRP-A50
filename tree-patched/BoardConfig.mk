@@ -56,7 +56,7 @@ BOARD_FLASH_BLOCK_SIZE := 262144
 BOARD_BOOTIMAGE_PARTITION_SIZE := 57671680
 BOARD_DTBOIMG_PARTITION_SIZE := 8388608
 BOARD_DTBIMG_PARTITION_SIZE := 8388608
-# Hybrid: the recovery partition is 64 MB (TWRP log: /recovery Size: 64MB).
+# TWRP: the recovery partition is 64 MB (TWRP log: /recovery Size: 64MB).
 # The build fails if recovery.img is bigger than this.
 BOARD_RECOVERYIMAGE_PARTITION_SIZE := 67108864
 

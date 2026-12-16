@@ -1,5 +1,5 @@
 on early-init
-    setprop ro.ibralyam.twrp.hybrid 1
+    setprop ro.ibralyam.twrp.hybrid=1
     write /sys/fs/selinux/enforce 0
 
 on init

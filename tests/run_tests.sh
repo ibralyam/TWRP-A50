@@ -119,6 +119,21 @@ mkdir -p "$T/dz/META-INF/com/google/android"; cp "$T/rec.img.xz" "$T/dz/recovery
 parts 4194304; run good "$T/defl.zip"
 if [ "$(rcv)" != 0 ] && untouched; then ok "deflated entries rejected (zip -0 required)"; else bad "deflated"; fi
 
+$CC -static -O2 -s -Wall -Wextra -o "$T/applet" "$SRC" "$LZMA_A" || { echo "BUILD FAILED applet"; exit 1; }
+mkdir -p "$T/etc"; echo plainfstab > "$T/etc/recovery.fstab"; echo plainflags > "$T/etc/twrp.flags"
+echo lpfstab > "$T/etc/recovery.fstab.lp"; echo lpflags > "$T/etc/twrp.flags.lp"
+head -c 8192 /dev/zero > "$T/dev_plain"
+{ head -c 4096 /dev/zero; printf '\x67\x44\x6c\x61'; head -c 4096 /dev/zero; } > "$T/dev_super"
+TWRP_LPSEL_ETC="$T/etc" "$T/applet" lpsel "$T/dev_plain" 2> "$T/lp1.txt"
+if [ "$(cat "$T/etc/recovery.fstab")" = plainfstab ] && [ "$(cat "$T/etc/twrp.flags")" = plainflags ] && grep -q "layout=plain" "$T/lp1.txt"; then ok "lpsel keeps plain files on a plain layout"; else bad "lpsel plain"; fi
+TWRP_LPSEL_ETC="$T/etc" "$T/applet" lpsel "$T/nonexistent" 2> "$T/lp2.txt"
+if [ "$(cat "$T/etc/recovery.fstab")" = plainfstab ] && grep -q "layout=plain" "$T/lp2.txt"; then ok "lpsel keeps plain files when the device is missing"; else bad "lpsel missing"; fi
+TWRP_LPSEL_ETC="$T/etc" "$T/applet" lpsel "$T/dev_super" 2> "$T/lp3.txt"
+if [ "$(cat "$T/etc/recovery.fstab")" = lpfstab ] && [ "$(cat "$T/etc/twrp.flags")" = lpflags ] && grep -q "layout=super" "$T/lp3.txt"; then ok "lpsel swaps to the super files on an LP layout"; else bad "lpsel super"; fi
+rm -f "$T/etc/recovery.fstab.lp"; echo plainfstab > "$T/etc/recovery.fstab"; echo plainflags > "$T/etc/twrp.flags"
+TWRP_LPSEL_ETC="$T/etc" "$T/applet" lpsel "$T/dev_super" 2> "$T/lp4.txt"
+if [ "$(cat "$T/etc/recovery.fstab")" = plainfstab ] && [ "$(cat "$T/etc/twrp.flags")" = plainflags ] && grep -q "copy failed" "$T/lp4.txt"; then ok "lpsel keeps plain files if the super file is missing"; else bad "lpsel copy fail"; fi
+
 echo "SUMMARY pass=$PASS fail=$FAIL"
 rm -rf "$T"
 [ "$FAIL" = 0 ]

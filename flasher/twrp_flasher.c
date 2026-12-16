@@ -265,8 +265,55 @@ static int applet_xz(const char *name, int argc, char **argv)
     }
 }
 
+static int lp_copy(const char *src, const char *dst)
+{
+    char tmp[300];
+    char buf[8192];
+    ssize_t n;
+    int in = open(src, O_RDONLY);
+    if (in < 0) return -1;
+    snprintf(tmp, sizeof(tmp), "%s.new", dst);
+    int out = open(tmp, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    if (out < 0) { close(in); return -1; }
+    while ((n = read(in, buf, sizeof(buf))) > 0) {
+        if (write(out, buf, (size_t)n) != n) { n = -1; break; }
+    }
+    close(in);
+    if (n < 0 || close(out) != 0) { unlink(tmp); return -1; }
+    return rename(tmp, dst);
+}
+
+static int applet_lpsel(int argc, char **argv)
+{
+    static const unsigned char magic[4] = { 0x67, 0x44, 0x6c, 0x61 };
+    unsigned char m[4];
+    char a[300], b[300];
+    const char *etc = getenv("TWRP_LPSEL_ETC");
+    int fd, lp = 0, rc = 0;
+    if (!etc) etc = "/system/etc";
+    if (argc < 1) { fprintf(stderr, "lpsel: need a block device\n"); return 0; }
+    fd = open(argv[0], O_RDONLY);
+    if (fd >= 0) {
+        if (pread(fd, m, 4, 4096) == 4 && !memcmp(m, magic, 4)) lp = 1;
+        close(fd);
+    }
+    if (lp) {
+        char c[300], d[300];
+        snprintf(a, sizeof(a), "%s/recovery.fstab.lp", etc);
+        snprintf(b, sizeof(b), "%s/recovery.fstab", etc);
+        snprintf(c, sizeof(c), "%s/twrp.flags.lp", etc);
+        snprintf(d, sizeof(d), "%s/twrp.flags", etc);
+        if (access(a, R_OK) != 0 || access(c, R_OK) != 0) rc = 1;
+        else if (lp_copy(a, b) != 0 || lp_copy(c, d) != 0) rc = 1;
+    }
+    fprintf(stderr, "lpsel: layout=%s%s\n", lp ? "super" : "plain", rc ? " (copy failed, plain kept)" : "");
+    return 0;
+}
+
 static int applet_main(const char *base, int argc, char **argv)
 {
+    if (!strcmp(base, "lpsel")) return applet_lpsel(argc - 1, argv + 1);
+    if (argc >= 2 && !strcmp(argv[1], "lpsel")) return applet_lpsel(argc - 2, argv + 2);
     if (!strcmp(base, "xzcat") || !strcmp(base, "unxz")) {
         return applet_xz(base, argc - 1, argv + 1);
     }
@@ -278,7 +325,7 @@ static int applet_main(const char *base, int argc, char **argv)
         fprintf(stderr, "busybox: applet not found: %s\n", argv[1]);
         return 127;
     }
-    fprintf(stderr, "twrp_applet: xzcat unxz, other names go to toybox\n");
+    fprintf(stderr, "twrp_applet: xzcat unxz lpsel, other names go to toybox\n");
     return 1;
 }
 
@@ -687,7 +734,7 @@ static int flash_main(int argc, char **argv)
     snprintf(vb_path, sizeof(vb_path), "%s/vbmeta", byname);
 
     say("==============================");
-    say("  TWRP hybrid for Galaxy A50");
+    say("  TWRP for Galaxy A50");
     say("  By ibralyam - t.me/ibralyam");
     say("==============================");
     say("[1/5] Checking device");
